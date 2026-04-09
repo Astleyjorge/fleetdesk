@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetDesk — Transportes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:#fff;border-right:0.5px solid rgba(0,0,0,0.1);display:flex;flex-direction:column;padding:1.5rem 0;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;transition:transform .25s ease}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:99}
+.logo{padding:0 1.25rem 1.5rem;border-bottom:0.5px solid rgba(0,0,0,0.08);margin-bottom:1rem}
+.logo-mark{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:#1a1a2e;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-text{font-size:15px;font-weight:500}
+.logo-sub{font-size:11px;color:#888;margin-top:1px}
+.nav-section{padding:0 .75rem;margin-bottom:.5rem}
+.nav-label{font-size:10px;font-weight:500;color:#aaa;letter-spacing:.08em;text-transform:uppercase;padding:0 .5rem;margin-bottom:4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:#666;transition:all .15s;margin-bottom:2px;-webkit-tap-highlight-color:transparent}
+.nav-item:hover{background:#f5f5f3;color:#1a1a1a}
+.nav-item.active{background:#1a1a2e;color:#fff}
+.nav-icon{width:16px;height:16px;opacity:.7;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+
+/* TOPBAR (mobile) */
+.topbar{display:none;align-items:center;justify-content:space-between;padding:0 1rem;height:56px;background:#fff;border-bottom:0.5px solid rgba(0,0,0,0.1);position:sticky;top:0;z-index:50}
+.topbar-logo{display:flex;align-items:center;gap:8px}
+.topbar-title{font-size:15px;font-weight:500}
+.hamburger{width:36px;height:36px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;border-radius:8px;border:none;background:transparent;-webkit-tap-highlight-color:transparent}
+.hamburger span{width:20px;height:2px;background:#1a1a1a;border-radius:2px;transition:all .2s}
+
+/* MAIN */
+.main{margin-left:220px;padding:2rem;min-height:100vh}
+.page{display:none}.page.active{display:block}
+.page-title{font-size:22px;font-weight:500}
+.page-sub{font-size:14px;color:#888;margin-top:4px}
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;gap:12px;flex-wrap:wrap}
+.hdr-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:1.5rem}
+.metric{background:#ebebea;border-radius:8px;padding:1rem}
+.metric-label{font-size:12px;color:#888;margin-bottom:6px}
+.metric-value{font-size:22px;font-weight:500}
+.metric-delta{font-size:12px;margin-top:4px;color:#888}
+.up{color:#0F6E56}.dn{color:#D85A30}
+
+/* CARDS */
+.card{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.card-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.card-title{font-size:15px;font-weight:500}
+
+/* BUTTONS */
+.add-btn{font-size:13px;padding:8px 14px;border-radius:8px;background:#1a1a2e;color:#fff;border:none;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.add-btn:hover{opacity:.85}
+.sec-btn{font-size:13px;padding:8px 14px;border-radius:8px;background:transparent;color:#666;border:0.5px solid rgba(0,0,0,0.2);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.sec-btn:hover{background:#f5f5f3}
+
+/* TABS */
+.tab-bar{display:flex;gap:4px;background:#ebebea;border-radius:8px;padding:4px;margin-bottom:1.5rem;width:fit-content}
+.tab{padding:7px 18px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;color:#666;border:none;background:transparent;-webkit-tap-highlight-color:transparent}
+.tab.active{background:#fff;color:#1a1a1a}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:480px}
+th{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:.06em;padding:8px 12px;text-align:left;border-bottom:0.5px solid rgba(0,0,0,0.08)}
+td{padding:10px 12px;border-bottom:0.5px solid rgba(0,0,0,0.06)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf9}
+
+/* BADGES */
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px}
+.b-active{background:#E1F5EE;color:#0F6E56}
+.b-inactive{background:#F1EFE8;color:#5F5E5A}
+.b-maintenance{background:#FAEEDA;color:#854F0B}
+.b-available{background:#E1F5EE;color:#0F6E56}
+.b-onroute{background:#E6F1FB;color:#185FA5}
+.mat-badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;background:#F1EFE8;color:#444441}
+.avatar{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;background:#E6F1FB;color:#185FA5;flex-shrink:0}
+.assign-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:20px;background:#E6F1FB;color:#0C447C;cursor:pointer;border:none;-webkit-tap-highlight-color:transparent}
+.assign-pill:active{background:#B5D4F4}
+.assign-pill.unassigned{background:#f0f0ee;color:#888}
+
+/* PRICE ROW */
+.price-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);gap:12px}
+.price-row:last-child{border-bottom:none}
+.price-input{width:110px;padding:8px 10px;font-size:14px;border:0.5px solid rgba(0,0,0,0.18);border-radius:8px;text-align:right}
+
+/* BARS */
+.section-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-label{font-size:13px;color:#888;width:120px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:8px;background:#ebebea;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:#1a1a2e}
+.bar-val{font-size:13px;font-weight:500;min-width:70px;text-align:right}
+
+/* SUMMARY */
+.summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:1.5rem}
+.summary-period{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap}
+.period-select{padding:8px 12px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.18);font-size:14px;background:#fff;cursor:pointer}
+.driver-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);gap:8px}
+.driver-row:last-child{border-bottom:none}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px 16px 0 0;padding:1.5rem;width:100%;max-width:500px;max-height:90vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 1.25rem}
+.modal h3{font-size:16px;font-weight:500;margin-bottom:1rem}
+.form-group{margin-bottom:14px}
+.form-group label{font-size:12px;color:#888;display:block;margin-bottom:5px}
+.form-group input,.form-group select{width:100%;padding:10px 12px;font-size:15px;border:0.5px solid rgba(0,0,0,0.18);border-radius:10px;background:#fff;-webkit-appearance:none;appearance:none}
+.modal-actions{display:flex;gap:10px;margin-top:1.25rem}
+.btn-cancel{flex:1;padding:12px;border:0.5px solid rgba(0,0,0,0.18);border-radius:10px;background:transparent;color:#666;cursor:pointer;font-size:15px}
+.btn-save{flex:2;padding:12px;border-radius:10px;background:#1a1a2e;color:#fff;border:none;cursor:pointer;font-size:15px;font-weight:500}
+.del-preview{background:#f5f5f3;border-radius:8px;padding:12px;margin-top:8px;font-size:13px;color:#666;display:none}
+.del-preview.show{display:block}
+.del-preview strong{font-weight:500;color:#1a1a1a}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;font-size:13px;padding:10px 20px;border-radius:24px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* MOBILE CARD LIST (replaces table on small screens) */
+.mobile-list{display:none}
+.mobile-card{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:1rem;margin-bottom:10px}
+.mobile-card-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.mobile-card-row:last-child{margin-bottom:0}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay.open{display:block}
+  .topbar{display:flex}
+  .main{margin-left:0;padding:1rem;padding-bottom:2rem}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .summary-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .section-grid{grid-template-columns:1fr}
+  .page-title{font-size:18px}
+  .table-wrap table{min-width:600px}
+  .modal-overlay{align-items:flex-end}
+  .modal{border-radius:16px 16px 0 0;max-height:85vh}
+}
+@media(min-width:769px){
+  .modal-overlay{align-items:center}
+  .modal{border-radius:16px;max-width:460px;max-height:90vh}
+  .modal-handle{display:none}
+}
+@media print{
+  .sidebar,.topbar,.hdr-actions,.add-btn,.sec-btn{display:none!important}
+  .main{margin-left:0;padding:0}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <rect x="1" y="6" width="11" height="7" rx="1.5" fill="white"/>
+          <path d="M12 8h2.5l2 3H12V8z" fill="white"/>
+          <circle cx="4" cy="13.5" r="1.5" fill="#1a1a2e" stroke="white" stroke-width="0.5"/>
+          <circle cx="13" cy="13.5" r="1.5" fill="#1a1a2e" stroke="white" stroke-width="0.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">FleetDesk</div>
+        <div class="logo-sub">Transportes</div>
+      </div>
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Geral</div>
+    <div class="nav-item active" onclick="navigate('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('deliveries',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3h10v7H1z"/><path d="M11 5h2.5l2 3v2H11V5z"/><circle cx="4" cy="12" r="1.5"/><circle cx="12.5" cy="12" r="1.5"/></svg>
+      Entregas
+    </div>
+    <div class="nav-item" onclick="navigate('summaries',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="14" height="3" rx="1"/><rect x="1" y="6" width="10" height="2" rx="1"/><rect x="1" y="10" width="7" height="2" rx="1"/><rect x="1" y="13" width="12" height="2" rx="1"/></svg>
+      Relatórios
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Operações</div>
+    <div class="nav-item" onclick="navigate('fleet',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="5" width="9" height="6" rx="1"/><path d="M10 7h2.5l2 2.5H10V7z"/><circle cx="3.5" cy="11.5" r="1.5"/><circle cx="11.5" cy="11.5" r="1.5"/></svg>
+      Frota
+    </div>
+    <div class="nav-item" onclick="navigate('drivers',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6H2z"/></svg>
+      Motoristas
+    </div>
+    <div class="nav-item" onclick="navigate('materials',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="8" width="5" height="6" rx="1"/><rect x="9" y="5" width="5" height="9" rx="1"/><rect x="2" y="2" width="5" height="4" rx="1"/></svg>
+      Materiais
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <button class="hamburger" onclick="toggleSidebar()">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="topbar-logo">
+    <div class="logo-icon" style="width:28px;height:28px">
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+        <rect x="1" y="6" width="11" height="7" rx="1.5" fill="white"/>
+        <path d="M12 8h2.5l2 3H12V8z" fill="white"/>
+        <circle cx="4" cy="13.5" r="1.5" fill="#1a1a2e" stroke="white" stroke-width="0.5"/>
+        <circle cx="13" cy="13.5" r="1.5" fill="#1a1a2e" stroke="white" stroke-width="0.5"/>
+      </svg>
+    </div>
+    <span class="topbar-title" id="topbar-title">Dashboard</span>
+  </div>
+  <button class="add-btn" id="topbar-add" onclick="topbarAdd()" style="padding:7px 12px;font-size:12px">+ Novo</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header" style="display:none"><div><div class="page-title">Dashboard</div></div></div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Receita total</div><div class="metric-value" id="m-revenue">R$ 0</div><div class="metric-delta up" id="m-rev-sub">0 entregas</div></div>
+      <div class="metric"><div class="metric-label">Entregas hoje</div><div class="metric-value" id="m-today">0</div><div class="metric-delta" id="m-today-val">—</div></div>
+      <div class="metric"><div class="metric-label">Caminhões</div><div class="metric-value" id="m-trucks">0</div><div class="metric-delta" id="m-trucks-sub"></div></div>
+      <div class="metric"><div class="metric-label">Motoristas</div><div class="metric-value" id="m-drivers">0</div><div class="metric-delta" id="m-drivers-sub"></div></div>
+    </div>
+    <div class="section-grid">
+      <div class="card"><div class="card-hdr"><div class="card-title">Receita por material</div></div><div id="dash-mat-bars"><div style="font-size:13px;color:#888">Nenhuma entrega ainda.</div></div></div>
+      <div class="card"><div class="card-hdr"><div class="card-title">Últimas entregas</div></div><div id="dash-recent"><div style="font-size:13px;color:#888">Nenhuma entrega ainda.</div></div></div>
+    </div>
+  </div>
+
+  <!-- ENTREGAS -->
+  <div class="page" id="page-deliveries">
+    <div class="page-header">
+      <div><div class="page-title">Entregas</div><div class="page-sub">Receita automática por carga.</div></div>
+      <div class="hdr-actions">
+        <button class="sec-btn" onclick="exportCSV('deliveries')">CSV</button>
+        <button class="add-btn" onclick="openModal('delivery')">+ Nova entrega</button>
+      </div>
+    </div>
+    <div id="del-mobile-list" class="mobile-list"></div>
+    <div class="card" id="del-table-card">
+      <div class="table-wrap">
+        <table><thead><tr><th>Data</th><th>Caminhão</th><th>Motorista</th><th>Material</th><th>Cargas</th><th>Receita</th></tr></thead>
+        <tbody id="del-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELATÓRIOS -->
+  <div class="page" id="page-summaries">
+    <div class="page-header">
+      <div><div class="page-title">Relatórios</div><div class="page-sub">Resumos semanais e mensais.</div></div>
+      <div class="hdr-actions">
+        <button class="sec-btn" onclick="exportSummaryCSV()">CSV</button>
+        <button class="sec-btn" onclick="window.print()">Imprimir</button>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <button class="tab active" id="tab-weekly" onclick="switchTab('weekly')">Semanal</button>
+      <button class="tab" id="tab-monthly" onclick="switchTab('monthly')">Mensal</button>
+    </div>
+    <div class="summary-period">
+      <label style="font-size:13px;color:#888" id="period-label">Semana:</label>
+      <select class="period-select" id="period-select" onchange="renderSummary()"></select>
+    </div>
+    <div id="summary-content"></div>
+  </div>
+
+  <!-- FROTA -->
+  <div class="page" id="page-fleet">
+    <div class="page-header">
+      <div><div class="page-title">Frota</div><div class="page-sub">Gerencie seus caminhões.</div></div>
+      <div class="hdr-actions">
+        <button class="sec-btn" onclick="exportCSV('fleet')">CSV</button>
+        <button class="add-btn" onclick="openModal('truck')">+ Adicionar</button>
+      </div>
+    </div>
+    <div id="fleet-mobile-list" class="mobile-list"></div>
+    <div class="card" id="fleet-table-card">
+      <div class="table-wrap">
+        <table><thead><tr><th>Caminhão</th><th>Placa</th><th>Ano</th><th>Status</th><th>Motorista</th><th>Notas</th></tr></thead>
+        <tbody id="fleet-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOTORISTAS -->
+  <div class="page" id="page-drivers">
+    <div class="page-header">
+      <div><div class="page-title">Motoristas</div><div class="page-sub">Sua equipe.</div></div>
+      <div class="hdr-actions">
+        <button class="sec-btn" onclick="exportCSV('drivers')">CSV</button>
+        <button class="add-btn" onclick="openModal('driver')">+ Adicionar</button>
+      </div>
+    </div>
+    <div id="drivers-mobile-list" class="mobile-list"></div>
+    <div class="card" id="drivers-table-card">
+      <div class="table-wrap">
+        <table><thead><tr><th>Motorista</th><th>Telefone</th><th>CNH</th><th>Status</th><th>Caminhão</th></tr></thead>
+        <tbody id="drivers-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MATERIAIS -->
+  <div class="page" id="page-materials">
+    <div class="page-header">
+      <div><div class="page-title">Materiais e preços</div><div class="page-sub">Preço por carga.</div></div>
+      <div class="hdr-actions"><button class="add-btn" onclick="savePrices()">Salvar preços</button></div>
+    </div>
+    <div class="card" style="max-width:480px"><div id="price-list"></div></div>
+  </div>
+
+</div><!-- /main -->
+
+<div class="toast" id="toast"></div>
+
+<!-- MODAL (bottom sheet on mobile, centered on desktop) -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalClick(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-handle"></div>
+    <h3 id="modal-title">Adicionar</h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveModal()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const STORE_KEY='fleetdesk_v5';
+let S={trucks:[],drivers:[],deliveries:[],materials:[]};
+let modalType=null,modalMeta=null,summaryMode='weekly',chartInst=null,currentPage='dashboard';
+
+const DEFAULT_MATERIALS=[
+  {id:'pedra-enrocamento',name:'Pedra de enrocamento',price:320},
+  {id:'areia-fina',name:'Areia fina',price:180},
+  {id:'areia-grossa',name:'Areia grossa',price:200},
+  {id:'entulho',name:'Entulho',price:120},
+  {id:'pedra-34',name:'Pedra 3/4',price:260},
+];
+
+const PAGE_TITLES={dashboard:'Dashboard',deliveries:'Entregas',summaries:'Relatórios',fleet:'Frota',drivers:'Motoristas',materials:'Materiais'};
+const PAGE_ADD={deliveries:'delivery',fleet:'truck',drivers:'driver'};
+
+function load(){
+  try{const raw=localStorage.getItem(STORE_KEY);if(raw){const d=JSON.parse(raw);S.trucks=d.trucks||[];S.drivers=d.drivers||[];S.deliveries=d.deliveries||[];S.materials=d.materials||DEFAULT_MATERIALS;}else S.materials=DEFAULT_MATERIALS;}
+  catch(e){S.materials=DEFAULT_MATERIALS;}
+}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(S));}catch(e){}}
+
+function fmtR(n){return'R$ '+Math.round(n).toLocaleString('pt-BR');}
+function initials(n){return n.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();}
+function getMat(id){return S.materials.find(m=>m.id===id)||{name:id,price:0};}
+function getDriver(tId){return S.drivers.find(d=>d.assignedTruck==tId)||null;}
+function getTruck(dId){return S.trucks.find(t=>t.assignedDriver==dId)||null;}
+function today(){return new Date().toISOString().split('T')[0];}
+function isMobile(){return window.innerWidth<=768;}
+function statusBadge(s){
+  const m={active:'b-active',inactive:'b-inactive',maintenance:'b-maintenance','on-route':'b-onroute',available:'b-available'};
+  const l={active:'Ativo',inactive:'Inativo',maintenance:'Manutenção','on-route':'Em rota',available:'Disponível'};
+  return`<span class="badge ${m[s]||'b-inactive'}">${l[s]||s}</span>`;
+}
+
+/* SIDEBAR */
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+function topbarAdd(){
+  const type=PAGE_ADD[currentPage];
+  if(type)openModal(type);
+}
+
+function navigate(page,el){
+  currentPage=page;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.getElementById('topbar-title').textContent=PAGE_TITLES[page]||page;
+  const addBtn=document.getElementById('topbar-add');
+  addBtn.style.display=PAGE_ADD[page]?'block':'none';
+  closeSidebar();
+  if(page==='dashboard')renderDashboard();
+  if(page==='deliveries')renderDeliveries();
+  if(page==='summaries')initSummaries();
+  if(page==='fleet')renderFleet();
+  if(page==='drivers')renderDrivers();
+  if(page==='materials')renderMaterials();
+}
+
+/* DASHBOARD */
+function renderDashboard(){
+  const rev=S.deliveries.reduce((s,d)=>s+d.revenue,0);
+  document.getElementById('m-revenue').textContent=fmtR(rev);
+  document.getElementById('m-rev-sub').textContent=S.deliveries.length+' entregas';
+  const td=S.deliveries.filter(d=>d.date===today());
+  document.getElementById('m-today').textContent=td.length;
+  document.getElementById('m-today-val').textContent=td.length?fmtR(td.reduce((s,d)=>s+d.revenue,0)):'—';
+  document.getElementById('m-trucks').textContent=S.trucks.length;
+  document.getElementById('m-trucks-sub').textContent=S.trucks.filter(t=>t.status==='active').length+' ativos';
+  document.getElementById('m-drivers').textContent=S.drivers.length;
+  document.getElementById('m-drivers-sub').textContent=S.drivers.filter(d=>d.status==='on-route').length+' em rota';
+  const byMat={};S.deliveries.forEach(d=>{byMat[d.materialId]=(byMat[d.materialId]||0)+d.revenue;});
+  const entries=Object.entries(byMat).sort((a,b)=>b[1]-a[1]);
+  const max=entries.length?entries[0][1]:1;
+  document.getElementById('dash-mat-bars').innerHTML=entries.length
+    ?entries.map(([id,rev])=>`<div class="bar-row"><span class="bar-label">${getMat(id).name}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(rev/max*100)}%"></div></div><span class="bar-val">${fmtR(rev)}</span></div>`).join('')
+    :'<div style="font-size:13px;color:#888">Nenhuma entrega ainda.</div>';
+  const recent=[...S.deliveries].reverse().slice(0,5);
+  document.getElementById('dash-recent').innerHTML=recent.length
+    ?recent.map(d=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid rgba(0,0,0,0.07)"><div><div style="font-size:14px;font-weight:500">${getMat(d.materialId).name}</div><div style="font-size:12px;color:#888">${d.truckName} · ${d.date}</div></div><div style="font-size:14px;font-weight:500;color:#0F6E56">${fmtR(d.revenue)}</div></div>`).join('')
+    :'<div style="font-size:13px;color:#888">Nenhuma entrega ainda.</div>';
+}
+
+/* ENTREGAS */
+function renderDeliveries(){
+  const mobile=isMobile();
+  document.getElementById('del-mobile-list').style.display=mobile?'block':'none';
+  document.getElementById('del-table-card').style.display=mobile?'none':'block';
+  if(!S.deliveries.length){
+    document.getElementById('del-mobile-list').innerHTML='<div style="font-size:14px;color:#888;padding:.5rem 0">Nenhuma entrega ainda.</div>';
+    document.getElementById('del-tbody').innerHTML='<tr><td colspan="6" style="color:#888;font-size:13px">Nenhuma entrega ainda.</td></tr>';
+    return;
+  }
+  const sorted=[...S.deliveries].reverse();
+  document.getElementById('del-tbody').innerHTML=sorted.map(d=>`<tr><td style="font-size:13px;color:#888">${d.date}</td><td style="font-weight:500">${d.truckName}</td><td>${d.driverName||'—'}</td><td><span class="mat-badge">${getMat(d.materialId).name}</span></td><td style="text-align:center">${d.loads}</td><td style="font-weight:500;color:#0F6E56">${fmtR(d.revenue)}</td></tr>`).join('');
+  document.getElementById('del-mobile-list').innerHTML=sorted.map(d=>`
+    <div class="mobile-card">
+      <div class="mobile-card-row"><span style="font-weight:500">${getMat(d.materialId).name}</span><span style="font-weight:500;color:#0F6E56">${fmtR(d.revenue)}</span></div>
+      <div class="mobile-card-row"><span style="font-size:13px;color:#888">${d.truckName} · ${d.driverName||'Sem motorista'}</span><span class="mat-badge">${d.loads} carga${d.loads!==1?'s':''}</span></div>
+      <div style="font-size:12px;color:#aaa;margin-top:4px">${d.date}${d.dest?' · '+d.dest:''}</div>
+    </div>`).join('');
+}
+
+/* FROTA */
+function renderFleet(){
+  const mobile=isMobile();
+  document.getElementById('fleet-mobile-list').style.display=mobile?'block':'none';
+  document.getElementById('fleet-table-card').style.display=mobile?'none':'block';
+  if(!S.trucks.length){
+    document.getElementById('fleet-mobile-list').innerHTML='<div style="font-size:14px;color:#888;padding:.5rem 0">Nenhum caminhão ainda.</div>';
+    document.getElementById('fleet-tbody').innerHTML='<tr><td colspan="6" style="color:#888;font-size:13px">Nenhum caminhão ainda.</td></tr>';
+    return;
+  }
+  document.getElementById('fleet-tbody').innerHTML=S.trucks.map(t=>{
+    const drv=getDriver(t.id);
+    const pill=drv?`<button class="assign-pill" onclick="openAssign('truck',${t.id})">${initials(drv.name)} ${drv.name}</button>`:`<button class="assign-pill unassigned" onclick="openAssign('truck',${t.id})">+ Atribuir</button>`;
+    return`<tr><td style="font-weight:500">${t.name}</td><td>${t.plate}</td><td>${t.year}</td><td>${statusBadge(t.status)}</td><td>${pill}</td><td style="font-size:13px;color:#888">${t.notes||'—'}</td></tr>`;
+  }).join('');
+  document.getElementById('fleet-mobile-list').innerHTML=S.trucks.map(t=>{
+    const drv=getDriver(t.id);
+    return`<div class="mobile-card">
+      <div class="mobile-card-row"><span style="font-weight:500">${t.name}</span>${statusBadge(t.status)}</div>
+      <div class="mobile-card-row"><span style="font-size:13px;color:#888">${t.plate} · ${t.year}</span><button class="assign-pill ${drv?'':'unassigned'}" onclick="openAssign('truck',${t.id})">${drv?initials(drv.name)+' '+drv.name:'+ Atribuir motorista'}</button></div>
+      ${t.notes?`<div style="font-size:12px;color:#aaa;margin-top:4px">${t.notes}</div>`:''}
+    </div>`;}).join('');
+}
+
+/* MOTORISTAS */
+function renderDrivers(){
+  const mobile=isMobile();
+  document.getElementById('drivers-mobile-list').style.display=mobile?'block':'none';
+  document.getElementById('drivers-table-card').style.display=mobile?'none':'block';
+  if(!S.drivers.length){
+    document.getElementById('drivers-mobile-list').innerHTML='<div style="font-size:14px;color:#888;padding:.5rem 0">Nenhum motorista ainda.</div>';
+    document.getElementById('drivers-tbody').innerHTML='<tr><td colspan="5" style="color:#888;font-size:13px">Nenhum motorista ainda.</td></tr>';
+    return;
+  }
+  document.getElementById('drivers-tbody').innerHTML=S.drivers.map(d=>{
+    const trk=getTruck(d.id);
+    const pill=trk?`<button class="assign-pill" onclick="openAssign('driver',${d.id})">${trk.name}</button>`:`<button class="assign-pill unassigned" onclick="openAssign('driver',${d.id})">+ Atribuir</button>`;
+    return`<tr><td><div style="display:flex;align-items:center;gap:10px"><div class="avatar">${initials(d.name)}</div><span style="font-weight:500">${d.name}</span></div></td><td>${d.phone}</td><td>${d.license}</td><td>${statusBadge(d.status)}</td><td>${pill}</td></tr>`;
+  }).join('');
+  document.getElementById('drivers-mobile-list').innerHTML=S.drivers.map(d=>{
+    const trk=getTruck(d.id);
+    return`<div class="mobile-card">
+      <div class="mobile-card-row"><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${initials(d.name)}</div><span style="font-weight:500">${d.name}</span></div>${statusBadge(d.status)}</div>
+      <div class="mobile-card-row"><span style="font-size:13px;color:#888">${d.phone} · CNH ${d.license}</span><button class="assign-pill ${trk?'':'unassigned'}" onclick="openAssign('driver',${d.id})">${trk?trk.name:'+ Atribuir caminhão'}</button></div>
+    </div>`;}).join('');
+}
+
+/* MATERIAIS */
+function renderMaterials(){
+  document.getElementById('price-list').innerHTML=S.materials.map(m=>`
+    <div class="price-row">
+      <div><div style="font-size:14px;font-weight:500">${m.name}</div><div style="font-size:12px;color:#888">por carga</div></div>
+      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;color:#888">R$</span><input class="price-input" type="number" id="price-${m.id}" value="${m.price}" min="0" inputmode="numeric"></div>
+    </div>`).join('');
+}
+function savePrices(){
+  S.materials.forEach(m=>{const el=document.getElementById('price-'+m.id);if(el)m.price=parseFloat(el.value)||0;});
+  save();showToast('Preços salvos!');
+}
+
+/* RELATÓRIOS */
+function getWeekKey(dateStr){const d=new Date(dateStr+'T12:00:00');const day=d.getDay();const mon=new Date(d);mon.setDate(d.getDate()-(day===0?6:day-1));return mon.toISOString().split('T')[0];}
+function getMonthKey(dateStr){return dateStr.slice(0,7);}
+function weekLabel(key){const s=new Date(key+'T12:00:00');const e=new Date(s);e.setDate(s.getDate()+6);const f=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});return`${f(s)} – ${f(e)}`;}
+function monthLabel(key){const[y,m]=key.split('-');const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];return`${names[parseInt(m)-1]} ${y}`;}
+
+function buildPeriodOptions(){
+  const sel=document.getElementById('period-select');
+  const keys=new Set();
+  S.deliveries.forEach(d=>keys.add(summaryMode==='weekly'?getWeekKey(d.date):getMonthKey(d.date)));
+  const sorted=[...keys].sort((a,b)=>b.localeCompare(a));
+  sel.innerHTML=sorted.length?sorted.map(k=>`<option value="${k}">${summaryMode==='weekly'?weekLabel(k):monthLabel(k)}</option>`).join(''):'<option value="">Sem dados</option>';
+}
+function switchTab(mode){
+  summaryMode=mode;
+  document.getElementById('tab-weekly').classList.toggle('active',mode==='weekly');
+  document.getElementById('tab-monthly').classList.toggle('active',mode==='monthly');
+  document.getElementById('period-label').textContent=mode==='weekly'?'Semana:':'Mês:';
+  buildPeriodOptions();renderSummary();
+}
+function initSummaries(){buildPeriodOptions();renderSummary();}
+function renderSummary(){
+  const key=document.getElementById('period-select').value;
+  const el=document.getElementById('summary-content');
+  if(!key||!S.deliveries.length){el.innerHTML='<div style="font-size:14px;color:#888;padding:1rem 0">Sem entregas para este período.</div>';return;}
+  const filtered=S.deliveries.filter(d=>(summaryMode==='weekly'?getWeekKey(d.date):getMonthKey(d.date))===key);
+  if(!filtered.length){el.innerHTML='<div style="font-size:14px;color:#888;padding:1rem 0">Nenhuma entrega neste período.</div>';return;}
+  const totalRev=filtered.reduce((s,d)=>s+d.revenue,0);
+  const totalLoads=filtered.reduce((s,d)=>s+d.loads,0);
+  const byMat={};filtered.forEach(d=>{if(!byMat[d.materialId])byMat[d.materialId]={loads:0,revenue:0};byMat[d.materialId].loads+=d.loads;byMat[d.materialId].revenue+=d.revenue;});
+  const byTruck={};filtered.forEach(d=>{if(!byTruck[d.truckName])byTruck[d.truckName]={loads:0,revenue:0};byTruck[d.truckName].loads+=d.loads;byTruck[d.truckName].revenue+=d.revenue;});
+  const byDriver={};filtered.forEach(d=>{const dn=d.driverName||'Sem motorista';if(!byDriver[dn])byDriver[dn]={loads:0,revenue:0};byDriver[dn].loads+=d.loads;byDriver[dn].revenue+=d.revenue;});
+  const matE=Object.entries(byMat).sort((a,b)=>b[1].revenue-a[1].revenue);
+  const truckE=Object.entries(byTruck).sort((a,b)=>b[1].revenue-a[1].revenue);
+  const driverE=Object.entries(byDriver).sort((a,b)=>b[1].revenue-a[1].revenue);
+  el.innerHTML=`
+    <div class="summary-metrics">
+      <div class="metric"><div class="metric-label">Receita</div><div class="metric-value up">${fmtR(totalRev)}</div></div>
+      <div class="metric"><div class="metric-label">Cargas</div><div class="metric-value">${totalLoads}</div></div>
+      <div class="metric"><div class="metric-label">Entregas</div><div class="metric-value">${filtered.length}</div></div>
+    </div>
+    <div class="section-grid">
+      <div class="card"><div class="card-hdr"><div class="card-title">Por material</div></div>${matE.map(([id,v])=>`<div class="driver-row"><div><div style="font-size:14px;font-weight:500">${getMat(id).name}</div><div style="font-size:12px;color:#888">${v.loads} cargas</div></div><div style="font-weight:500;color:#0F6E56">${fmtR(v.revenue)}</div></div>`).join('')}</div>
+      <div class="card"><div class="card-hdr"><div class="card-title">Por caminhão</div></div>${truckE.map(([name,v])=>`<div class="driver-row"><div><div style="font-size:14px;font-weight:500">${name}</div><div style="font-size:12px;color:#888">${v.loads} cargas</div></div><div style="font-weight:500;color:#0F6E56">${fmtR(v.revenue)}</div></div>`).join('')}</div>
+    </div>
+    <div class="card"><div class="card-hdr"><div class="card-title">Por motorista</div></div>
+      <div class="table-wrap"><table><thead><tr><th>Motorista</th><th>Cargas</th><th>Entregas</th><th>Receita</th></tr></thead>
+      <tbody>${driverE.map(([name,v])=>`<tr><td style="font-weight:500">${name}</td><td>${v.loads}</td><td>${filtered.filter(d=>(d.driverName||'Sem motorista')===name).length}</td><td style="font-weight:500;color:#0F6E56">${fmtR(v.revenue)}</td></tr>`).join('')}</tbody></table></div>
+    </div>
+    <div class="card"><div class="card-hdr"><div class="card-title">Receita por dia</div></div><div style="position:relative;height:200px"><canvas id="summary-chart"></canvas></div></div>
+    <div class="card"><div class="card-hdr"><div class="card-title">Todas as entregas</div></div>
+      <div id="summary-mobile-del" class="mobile-list"></div>
+      <div class="table-wrap" id="summary-table-del"><table><thead><tr><th>Data</th><th>Caminhão</th><th>Material</th><th>Cargas</th><th>Receita</th></tr></thead>
+      <tbody>${[...filtered].sort((a,b)=>a.date.localeCompare(b.date)).map(d=>`<tr><td style="font-size:13px;color:#888">${d.date}</td><td style="font-weight:500">${d.truckName}</td><td><span class="mat-badge">${getMat(d.materialId).name}</span></td><td style="text-align:center">${d.loads}</td><td style="font-weight:500;color:#0F6E56">${fmtR(d.revenue)}</td></tr>`).join('')}</tbody></table></div>
+    </div>`;
+  if(isMobile()){
+    document.getElementById('summary-mobile-del').style.display='block';
+    document.getElementById('summary-table-del').style.display='none';
+    document.getElementById('summary-mobile-del').innerHTML=[...filtered].sort((a,b)=>a.date.localeCompare(b.date)).map(d=>`<div class="mobile-card"><div class="mobile-card-row"><span style="font-weight:500">${getMat(d.materialId).name}</span><span style="font-weight:500;color:#0F6E56">${fmtR(d.revenue)}</span></div><div class="mobile-card-row"><span style="font-size:13px;color:#888">${d.truckName}</span><span class="mat-badge">${d.loads} cargas</span></div><div style="font-size:12px;color:#aaa;margin-top:4px">${d.date}</div></div>`).join('');
+  }
+  setTimeout(()=>{
+    const byDay={};filtered.forEach(d=>{byDay[d.date]=(byDay[d.date]||0)+d.revenue;});
+    const days=Object.keys(byDay).sort();
+    const labels=days.map(d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}));
+    if(chartInst){chartInst.destroy();chartInst=null;}
+    const ctx=document.getElementById('summary-chart');if(!ctx)return;
+    chartInst=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data:days.map(d=>Math.round(byDay[d])),backgroundColor:'#1a1a2e',borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>'R$ '+Math.round(v.raw).toLocaleString('pt-BR')}}},scales:{x:{grid:{display:false},ticks:{font:{size:11},color:'#888',autoSkip:true,maxRotation:45}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:11},color:'#888',callback:v=>'R$'+Math.round(v/1000)+'k'}}}}});
+  },60);
+}
+function exportSummaryCSV(){
+  const key=document.getElementById('period-select').value;if(!key)return;
+  const filtered=S.deliveries.filter(d=>(summaryMode==='weekly'?getWeekKey(d.date):getMonthKey(d.date))===key);
+  const rows=[['Data','Caminhão','Motorista','Material','Cargas','Receita (R$)']];
+  filtered.sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>rows.push([d.date,d.truckName,d.driverName||'',getMat(d.materialId).name,d.loads,d.revenue]));
+  const label=(summaryMode==='weekly'?weekLabel(key):monthLabel(key)).replace(/[\/\s–]/g,'-');
+  dlCSV(rows,'relatorio-'+label+'.csv');
+}
+
+/* MODALS */
+function updateDelPreview(){
+  const matId=document.getElementById('f-mat')?.value;
+  const loads=parseInt(document.getElementById('f-loads')?.value)||0;
+  const prev=document.getElementById('del-preview');if(!prev)return;
+  if(matId&&loads>0){const mat=getMat(matId);prev.innerHTML=`Receita: <strong>${fmtR(mat.price*loads)}</strong> (${loads} × ${fmtR(mat.price)})`;prev.classList.add('show');}
+  else prev.classList.remove('show');
+}
+function openModal(type){
+  modalType=type;modalMeta=null;
+  const titles={delivery:'Nova entrega',truck:'Novo caminhão',driver:'Novo motorista'};
+  document.getElementById('modal-title').textContent=titles[type];
+  let body='';
+  if(type==='delivery'){
+    const tOpts=S.trucks.map(t=>`<option value="${t.id}">${t.name} (${t.plate})</option>`).join('');
+    const mOpts=S.materials.map(m=>`<option value="${m.id}">${m.name} — ${fmtR(m.price)}/carga</option>`).join('');
+    body=`<div class="form-group"><label>Data</label><input id="f-date" type="date"></div>
+    <div class="form-group"><label>Caminhão</label><select id="f-truck">${tOpts||'<option>Sem caminhões</option>'}</select></div>
+    <div class="form-group"><label>Material</label><select id="f-mat" onchange="updateDelPreview()">${mOpts}</select></div>
+    <div class="form-group"><label>Número de cargas</label><input id="f-loads" type="number" value="1" min="1" inputmode="numeric" oninput="updateDelPreview()"></div>
+    <div class="form-group"><label>Destino (opcional)</label><input id="f-dest" placeholder="ex: Obra Centro"></div>
+    <div class="del-preview" id="del-preview"></div>`;
+  }else if(type==='truck'){
+    body=`<div class="form-group"><label>Nome</label><input id="f-name" placeholder="ex: Caminhão 01"></div>
+    <div class="form-group"><label>Placa</label><input id="f-plate" placeholder="ABC-1234"></div>
+    <div class="form-group"><label>Ano</label><input id="f-year" type="number" inputmode="numeric" placeholder="2024"></div>
+    <div class="form-group"><label>Status</label><select id="f-status"><option value="active">Ativo</option><option value="maintenance">Manutenção</option><option value="inactive">Inativo</option></select></div>
+    <div class="form-group"><label>Notas</label><input id="f-notes" placeholder="Opcional"></div>`;
+  }else if(type==='driver'){
+    body=`<div class="form-group"><label>Nome completo</label><input id="f-name" placeholder="ex: João Silva"></div>
+    <div class="form-group"><label>Telefone</label><input id="f-phone" type="tel" placeholder="9999-9999"></div>
+    <div class="form-group"><label>CNH</label><select id="f-license"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+    <div class="form-group"><label>Status</label><select id="f-status"><option value="available">Disponível</option><option value="on-route">Em rota</option><option value="inactive">Inativo</option></select></div>`;
+  }
+  document.getElementById('modal-body').innerHTML=body;
+  document.getElementById('modal-overlay').classList.add('open');
+  const d=document.getElementById('f-date');if(d)d.value=today();
+  if(type==='delivery')setTimeout(updateDelPreview,50);
+}
+function openAssign(from,id){
+  modalType='assign';modalMeta={from,id};
+  if(from==='truck'){
+    const truck=S.trucks.find(t=>t.id==id);const cur=getDriver(id);
+    document.getElementById('modal-title').textContent='Atribuir motorista';
+    const opts=S.drivers.map(d=>`<option value="${d.id}" ${cur&&cur.id==d.id?'selected':''}>${d.name}</option>`).join('');
+    document.getElementById('modal-body').innerHTML=`<div class="form-group"><label>Motorista para ${truck.name}</label><select id="f-assign"><option value="">— Remover —</option>${opts}</select></div>`;
+  }else{
+    const drv=S.drivers.find(d=>d.id==id);const cur=getTruck(id);
+    document.getElementById('modal-title').textContent='Atribuir caminhão';
+    const opts=S.trucks.map(t=>`<option value="${t.id}" ${cur&&cur.id==t.id?'selected':''}>${t.name}</option>`).join('');
+    document.getElementById('modal-body').innerHTML=`<div class="form-group"><label>Caminhão para ${drv.name}</label><select id="f-assign"><option value="">— Remover —</option>${opts}</select></div>`;
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+function closeModalClick(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+function saveModal(){
+  const t=modalType;
+  if(t==='delivery'){
+    const truckId=document.getElementById('f-truck')?.value;
+    const matId=document.getElementById('f-mat')?.value;
+    const loads=parseInt(document.getElementById('f-loads')?.value)||1;
+    const dateVal=document.getElementById('f-date')?.value||today();
+    if(!truckId||!matId)return;
+    const truck=S.trucks.find(t=>t.id==truckId)||{name:'?'};
+    const drv=getDriver(parseInt(truckId));
+    const mat=getMat(matId);
+    S.deliveries.push({id:Date.now(),date:dateVal,truckId:parseInt(truckId),truckName:truck.name,driverName:drv?drv.name:'',materialId:matId,loads,revenue:mat.price*loads,dest:document.getElementById('f-dest')?.value||''});
+    renderDeliveries();
+  }else if(t==='truck'){
+    const name=document.getElementById('f-name').value.trim();const plate=document.getElementById('f-plate').value.trim();
+    if(!name||!plate)return;
+    S.trucks.push({id:Date.now(),name,plate,year:parseInt(document.getElementById('f-year').value)||new Date().getFullYear(),status:document.getElementById('f-status').value,notes:document.getElementById('f-notes').value.trim(),assignedDriver:null});
+    renderFleet();
+  }else if(t==='driver'){
+    const name=document.getElementById('f-name').value.trim();if(!name)return;
+    S.drivers.push({id:Date.now(),name,phone:document.getElementById('f-phone').value.trim(),license:document.getElementById('f-license').value,status:document.getElementById('f-status').value,assignedTruck:null});
+    renderDrivers();
+  }else if(t==='assign'){
+    const{from,id}=modalMeta;const selId=document.getElementById('f-assign').value;
+    if(from==='truck'){
+      S.drivers.forEach(d=>{if(d.assignedTruck==id)d.assignedTruck=null;});
+      if(selId){S.trucks.find(t=>t.id==id).assignedDriver=parseInt(selId);S.drivers.find(d=>d.id==parseInt(selId)).assignedTruck=id;}
+      else S.trucks.find(t=>t.id==id).assignedDriver=null;
+      renderFleet();
+    }else{
+      S.trucks.forEach(t=>{if(t.assignedDriver==id)t.assignedDriver=null;});
+      if(selId){S.drivers.find(d=>d.id==id).assignedTruck=parseInt(selId);S.trucks.find(t=>t.id==parseInt(selId)).assignedDriver=id;}
+      else S.drivers.find(d=>d.id==id).assignedTruck=null;
+      renderDrivers();
+    }
+  }
+  save();renderDashboard();closeModal();showToast('Guardado!');
+}
+
+/* CSV */
+function exportCSV(section){
+  let rows=[],filename='';
+  if(section==='deliveries'){filename='entregas.csv';rows=[['Data','Caminhão','Motorista','Material','Cargas','Receita (R$)','Destino']];S.deliveries.forEach(d=>rows.push([d.date,d.truckName,d.driverName||'',getMat(d.materialId).name,d.loads,d.revenue,d.dest||'']));}
+  else if(section==='fleet'){filename='frota.csv';rows=[['Nome','Placa','Ano','Status','Motorista','Notas']];S.trucks.forEach(t=>{const drv=getDriver(t.id);rows.push([t.name,t.plate,t.year,t.status,drv?drv.name:'',t.notes||'']);});}
+  else if(section==='drivers'){filename='motoristas.csv';rows=[['Nome','Telefone','CNH','Status','Caminhão']];S.drivers.forEach(d=>{const trk=getTruck(d.id);rows.push([d.name,d.phone,d.license,d.status,trk?trk.name:'']);});}
+  dlCSV(rows,filename);
+}
+function dlCSV(rows,filename){
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;a.click();
+  URL.revokeObjectURL(url);showToast('Exportado: '+filename);
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+window.addEventListener('resize',()=>{
+  if(currentPage==='deliveries')renderDeliveries();
+  if(currentPage==='fleet')renderFleet();
+  if(currentPage==='drivers')renderDrivers();
+});
+
+load();renderDashboard();
+document.getElementById('topbar-add').style.display='none';
+</script>
+</body>
+</html>
